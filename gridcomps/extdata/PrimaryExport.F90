@@ -277,24 +277,52 @@ module mapl_PrimaryExport_mod
       call this%file_selector%update_file_bracket(bundle, use_time, this%bracket, _RC)
       local_weights = this%bracket%compute_bracket_weights(use_time, _RC)
 
-      if (this%file_vars%size() == 1) then
-         allocate(weights(3),_STAT)
-         weights = [0.0, local_weights(1), local_weights(2)]
-         ! apply optional linear transformation
-         weights(1) = this%linear_trans(1)
-         weights(2:3) = weights(2:3)*this%linear_trans(2)
-      else if (this%file_vars%size() == 2) then
-         allocate(weights(5),_STAT)
-         weights = 0.0
-         weights(2) = local_weights(1)
-         weights(4) = local_weights(2)
-         weights(3) = local_weights(1)
-         weights(5) = local_weights(2)
-         ! apply optional linear transformation
-         weights(1) = this%linear_trans(1)
-         weights(2:5) = weights(2:5)*this%linear_trans(2)
-      end if
-
+      !ewl: comment out original to match MAPL2 output (changes order of operations to match)
+      !Comments from Claude on the change:
+      ! Pack the time-interpolation parameters for TimeInterpolateTransform.
+      ! The same 3-element layout is used for scalar and vector exports:
+      !
+      !   weights(1) = offset  (linear_transformation(1), default 0)
+      !   weights(2) = scale   (linear_transformation(2), default 1)
+      !   weights(3) = alpha   (fraction of the way from the left to the
+      !                         right bracket time; 0 when interpolation is
+      !                         disabled or the time equals the left node)
+      !
+      ! The transform evaluates y = (L + alpha*(R - L))*scale + offset,
+      ! the same arithmetic and order as MAPL2 ExtData2G
+      ! (ExtDataBracket%interpolate_to_time). Previously this routine
+      ! returned per-field weights with the scale already multiplied in
+      ! (3 values for scalars, 5 for vectors), and the transform computed
+      ! offset + (wL*scale)*L + (wR*scale)*R. That differed from MAPL2 at
+      ! round-off level, and it required both brackets to be defined even
+      ! when one had zero weight.
+      !if (this%file_vars%size() == 1) then
+      !   allocate(weights(3),_STAT)
+      !   weights = [0.0, local_weights(1), local_weights(2)]
+      !   ! apply optional linear transformation
+      !   weights(1) = this%linear_trans(1)
+      !   weights(2:3) = weights(2:3)*this%linear_trans(2)
+      !else if (this%file_vars%size() == 2) then
+      !   allocate(weights(5),_STAT)
+      !   weights = 0.0
+      !   weights(2) = local_weights(1)
+      !   weights(4) = local_weights(2)
+      !   weights(3) = local_weights(1)
+      !   weights(5) = local_weights(2)
+      !   ! apply optional linear transformation
+      !   weights(1) = this%linear_trans(1)
+      !   weights(2:5) = weights(2:5)*this%linear_trans(2)
+      !end if
+      !ewl: use this instead
+      ! Weights layout read by TimeInterpolateTransform (scalar and vector):
+      !   [offset, scale, alpha]
+      ! evaluated as in MAPL2 ExtData2G: y = (L + alpha*(R-L))*scale + offset
+      allocate(weights(3), _STAT)
+      weights(1) = this%linear_trans(1)
+      weights(2) = this%linear_trans(2)
+      weights(3) = local_weights(2)     ! alpha (0 if no time interpolation)
+      !ewl - end of replacement code
+      
       _RETURN(_SUCCESS)
    end subroutine update_my_bracket
 
