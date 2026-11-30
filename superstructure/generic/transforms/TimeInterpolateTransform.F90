@@ -242,13 +242,9 @@ contains
    !end subroutine run_r8_vector
    !
    !ewl use this instead:
-   ! Time interpolation of ExtData bracket fields.
-   !
-   ! interpolation_weights on the input bundle are [offset, scale, alpha],
-   ! set by PrimaryExport%update_my_bracket. Scalar exports have 2 bracket
-   ! fields [left, right]; vector exports have 4 [u_left, v_left, u_right,
-   ! v_right]. The arithmetic (interp_r4/interp_r8) reproduces MAPL2
-   ! ExtData2G so MAPL3 and MAPL2 ExtData produce the same values.
+   ! Time interpolation of ExtData bracket fields
+   ! interpolation_weights = [offset, scale, alpha]; brackets are [left, right]
+   ! for scalars and [u_left, v_left, u_right, v_right] for vectors.
    subroutine run_r4(bundle_in, field_out, rc)
       type(ESMF_FieldBundle), intent(in) :: bundle_in
       type(ESMF_Field), intent(inout) :: field_out
@@ -340,19 +336,8 @@ contains
       _RETURN(_SUCCESS)
    end subroutine run_r8_vector
 
-   ! MAPL2 ExtData2G (ExtDataBracket%interpolate_to_time) arithmetic
-   ! Evaluate y = (xl + alpha*(xr - xl))*scale + offset, matching MAPL2
-   ! ExtData2G (ExtDataBracket%interpolate_to_time) in both formula and
-   ! order of operations:
-   !  - alpha == 0: copy the left bracket only. The right bracket is not
-   !    read, so an unfilled or undefined right bracket cannot affect the
-   !    result (nointerp sampling, or exactly at the left bracket time).
-   !  - alpha == 1: copy the right bracket only.
-   !  - otherwise: interpolate, giving MAPL_UNDEF wherever either bracket
-   !    is undefined.
-   ! The linear transformation is applied after interpolation and only to
-   ! defined values, and is skipped entirely when it is the identity
-   ! (offset 0, scale 1).
+   ! Same arithmetic and order as MAPL2 ExtData2G (ExtDataBracket%interpolate_to_time).
+   ! alpha = 0 or 1 reads only one bracket, so the unused one cannot inject UNDEF.
    subroutine interp_r4(y, xl, xr, weights)
       real(kind=ESMF_KIND_R4), intent(inout) :: y(:)
       real(kind=ESMF_KIND_R4), intent(in) :: xl(:), xr(:)
@@ -382,10 +367,7 @@ contains
       end if
    end subroutine interp_r4
 
-   ! R8 version of interp_r4. Undefined values are tested and written
-   ! with MAPL_UNDEFINED_REAL64. (The previous R8 code wrote the R4 value
-   ! MAPL_UNDEFINED_REAL into R8 fields, which then failed later R8
-   ! undefined checks.)
+   ! R8 version of interp_r4; undefined values use MAPL_UNDEFINED_REAL64.
    subroutine interp_r8(y, xl, xr, weights)
       real(kind=ESMF_KIND_R8), intent(inout) :: y(:)
       real(kind=ESMF_KIND_R8), intent(in) :: xl(:), xr(:)
