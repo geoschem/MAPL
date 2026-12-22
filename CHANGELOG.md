@@ -11,6 +11,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- MAPL3G graph mode: a typekind can be marked deferred
+  (`typekind_deferred=.true.` on `MAPL_GridCompAddSpec`) on a plain export or
+  an internal, so the graph takes the typekind the component records on the
+  item in its own phase. The statistics components use it for their
+  internals and exports, which fixes the typekind mismatch of
+  `TimeAverage` and the other time statistics in graph mode.
+  `MAPL_FieldGet` of a typekind nobody recorded now returns the mirror
+  sentinel instead of failing.
+- MAPL3G graph mode: ExtData declares its exports with the vertical grid,
+  vertical stagger and vertical alignment marked deferred, as it already
+  did for the ungridded dimensions, so the graph takes what ExtData records
+  on the export once it has read the file. Before, a 3-D or staggered
+  variable could not connect to an import that declares a vertical
+  dimension.
+- MAPL3G graph mode: `misc: activate_all_exports` now allocates the
+  component's exports at realize-accepted time, as legacy does, whether or
+  not anything consumes them. The component test `case18` (a vector
+  ExtData export the graph cannot yet connect) therefore moves to the
+  graph-mode known failures: it passed before only because nothing was
+  compared.
+- MAPL3G graph mode: a connection now marks the items it matches `ACTIVE`
+  (both ends, connect-all included), as legacy `Connection%activate` does, so
+  that a provider which serves only active exports, such as ExtData, sees
+  them. A created item that is `ACTIVE` still counts as created.
+<<<<<<< HEAD
+=======
 - MAPL3 graph layer: temporary, limited support for SERVICE items
   (`class: service`), so a GEOS component with a service finds its bundle
   in graph mode. Each subscriber's INTERNAL fields named in `items:` are
@@ -28,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   installs `geos_callback_interfaces.yaml` from GEOS_FieldDictionary to
   `etc/` when that checkout has it, the way it installs
   `geos_field_dictionary.yaml`.
+>>>>>>> develop
 - Added graph-mode variants (`_graph` and `_both`) of the MAPL3G component
   tests: `graph_mode:` is inserted under `mapl:` in each case's
   configuration. Variants listed in
@@ -160,6 +187,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name), so a service provider could not tell the subscribed fields apart except
   through their `standard_name`. The data is shared with the subscriber's item,
   as before. `FieldClassAspect%add_to_bundle` has a new optional `name` argument.
+- Added mapl config option `suppress_field_name_warnings` to suppress warnings when standard and short-names are not in field dictionary
 
 ### Changed
 
